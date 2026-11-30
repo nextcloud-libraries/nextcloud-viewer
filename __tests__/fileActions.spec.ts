@@ -29,7 +29,7 @@ import { Folder } from '@nextcloud/files'
 import { getHandlers, registerHandler } from '../lib/index.ts'
 import { logger } from '../lib/services/logger.ts'
 import { getViewer } from '../lib/viewer.ts'
-import { makeFile, makeHandler } from './factories.ts'
+import { makeFile, makeHandler, makeTrashbinFile } from './factories.ts'
 
 const ACTION_VIEWER = 'viewer-open'
 const ACTION_VIEWER_MENU = 'viewer-open-with'
@@ -158,6 +158,20 @@ describe('registerHandler registry', () => {
 
 		expect(registered.filter((a) => a.id === ACTION_VIEWER)).toHaveLength(1)
 		expect(registered.filter((a) => a.id === ACTION_VIEWER_MENU)).toHaveLength(1)
+	})
+})
+
+// Files lists deleted files in its trash bin view, nextcloud/server#1071
+describe('a deleted file', () => {
+	it('is offered to view, and opened in the viewer', async () => {
+		registerHandler(makeHandler({ id: 'images', tagName: 'oca-viewer-images', enabled: (nodes) => nodes.every((node) => node.mime?.startsWith('image/')) }))
+		const file = makeTrashbinFile()
+
+		expect(action(ACTION_VIEWER)!.enabled!(ctx([file]))).toBe(true)
+		await action(ACTION_VIEWER)!.exec(ctx([file]))
+
+		expect(viewer.open).toHaveBeenCalledOnce()
+		expect(viewer.open.mock.calls[0]![1]).toBe(file)
 	})
 })
 

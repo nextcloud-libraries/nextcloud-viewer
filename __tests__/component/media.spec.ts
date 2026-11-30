@@ -9,7 +9,7 @@ import type { ViewerProps } from '../../lib/viewer.ts'
 import { flushPromises, mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent, h, nextTick } from 'vue'
-import { makeFile } from '../factories.ts'
+import { makeFile, makeTrashbinFile } from '../factories.ts'
 
 // Resolve/keep the real network-free path: preloadMedia is the only fetch the
 // media components perform, so we replace it with a deterministic fake blob URL.
@@ -170,6 +170,18 @@ beforeEach(() => {
 })
 
 describe('Images.vue', () => {
+	// Opened from Files' trash bin, whose preview is sized for its list
+	it('shows a deleted picture from the trash bin\'s preview, at its own size', async () => {
+		vi.stubGlobal('devicePixelRatio', 2)
+		vi.stubGlobal('screen', { width: 1000, height: 800 })
+		const file = makeTrashbinFile(52)
+		const wrapper = mountImages({ file, files: [file], maxWidth: 600, maxHeight: 400 })
+		await flushPromises()
+
+		expect(wrapper.find('img').attributes('src')).toBe('/index.php/apps/files_trashbin/preview?fileId=52&x=1280&y=1024&a=1')
+		vi.unstubAllGlobals()
+	})
+
 	it('shows a localSource (e.g. a just-edited image) without fetching', async () => {
 		const wrapper = mountImages({ localSource: 'blob:edited' })
 		await flushPromises()

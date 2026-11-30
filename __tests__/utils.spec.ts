@@ -15,7 +15,7 @@ import {
 	videoPosters,
 } from '../lib/utils/livePhotoUtils.ts'
 import { getLargestPreview, getPreviewIfAny } from '../lib/utils/previewUtils.ts'
-import { makeFile } from './factories.ts'
+import { makeFile, makeTrashbinFile } from './factories.ts'
 
 // generateUrl echoes the given path so we can assert on the built query string.
 vi.mock('@nextcloud/router', () => ({
@@ -77,8 +77,8 @@ describe('previewUtils.getPreviewIfAny', () => {
 
 	// Sized for its list, 32 pixels: stretched over the screen, and cropped square
 	it('asks the trash bin\'s preview of a deleted file at the size it is shown in', () => {
-		const file = makeFileWithAttributes({ previewUrl: '/apps/files_trashbin/preview?fileId=52&x=32&y=32', hasPreview: true })
-		expect(getPreviewIfAny(file, { width: 600, height: 400 })).toBe('/apps/files_trashbin/preview?fileId=52&x=1280&y=1024&a=1')
+		expect(getPreviewIfAny(makeTrashbinFile(52), { width: 600, height: 400 }))
+			.toBe('/index.php/apps/files_trashbin/preview?fileId=52&x=1280&y=1024&a=1')
 	})
 
 	it('keeps the address of a preview an app chose on another host', () => {
