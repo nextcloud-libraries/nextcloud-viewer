@@ -7,7 +7,7 @@ import type { ViewerFileView } from './viewerFile.ts'
 
 import { createApp, h, markRaw, shallowRef } from 'vue'
 import ViewerFile from '../components/ViewerFile.vue'
-import { loadTranslations } from '../utils/l10n.ts'
+import { loadTranslations } from '../utils/loadTranslations.ts'
 
 /**
  * Mount the view of a `<nc-viewer-file>` inside it, once the strings it

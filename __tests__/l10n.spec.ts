@@ -11,7 +11,11 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
  */
 async function importL10n() {
 	vi.resetModules()
-	return await import('../lib/utils/l10n.ts')
+	const [l10n, { loadTranslations }] = await Promise.all([
+		import('../lib/utils/l10n.ts'),
+		import('../lib/utils/loadTranslations.ts'),
+	])
+	return { ...l10n, loadTranslations }
 }
 
 describe('translations', () => {

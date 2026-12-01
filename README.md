@@ -129,6 +129,14 @@ registerHandler({
 time it needs the element, and renders the element once the promise has resolved
 and the tag is defined.
 
+> [!TIP]
+> If your app never opens files itself and only registers a handler, as Text does
+> for Markdown and plain text, import from `@nextcloud/viewer/register` instead.
+> It has the same `registerHandler`, without the viewer: importing
+> `@nextcloud/viewer` also offers your copy as the page's viewer, so your app would
+> ship the viewer, its built-in handlers and their dependencies. Your files then
+> open in whichever viewer the page mounts, the server's or another app's.
+
 Add it as an entry of your build, next to your other ones:
 
 ```js

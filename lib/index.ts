@@ -4,7 +4,7 @@
  */
 import { defineViewerFileElement } from './elements/viewerFile.ts'
 import { registerImplementation } from './scope.ts'
-import { loadTranslations } from './utils/l10n.ts'
+import { loadTranslations } from './utils/loadTranslations.ts'
 import { getViewer } from './viewer.ts'
 
 // Offer this copy as the page's viewer. Registering costs nothing: the

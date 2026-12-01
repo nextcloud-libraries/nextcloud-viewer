@@ -27,9 +27,10 @@ import { gzipSync } from 'node:zlib'
  * from 10 kB for <nc-viewer-file>, defined on every page, and the default
  * handlers defining their elements when first needed, then to 11.5 kB for
  * the Files action opening a video from its subtitles, which Files asks of
- * every file it lists
+ * every file it lists, then to 12 kB when `@nextcloud/viewer/register`
+ * split what registering needs into a chunk of its own, shared by both
  */
-const BUDGET_GZIP = 11.5 * 1024
+const BUDGET_GZIP = 12 * 1024
 
 /** Chunks that must only ever be reached through a dynamic import */
 const MUST_BE_LAZY = ['mount', 'mountViewerFile', 'Images', 'Videos', 'Audios', 'ImageEditor', 'usePlyrPlayer', 'translations']
@@ -47,14 +48,17 @@ const MUST_BE_LAZY_PACKAGES = ['konva', 'opensheetmusicdisplay', '@nextcloud/ima
 const ENTRY = 'dist/index.mjs'
 
 /**
- * Every file reachable from the entry without a dynamic import.
+ * Every file reachable from the entry without a dynamic import, or with them
+ * too when asked.
  *
  * Bare specifiers are externals the consumer already has, so they cost
  * nothing here; only relative imports are part of what we ship.
  *
  * @param entry the file to start from
+ * @param options what to follow
+ * @param options.lazy whether to follow dynamic imports as well
  */
-function staticGraph(entry) {
+function staticGraph(entry, { lazy = false } = {}) {
 	const seen = new Set()
 	/** Dependencies reached without a dynamic import */
 	const packages = new Set()
@@ -75,6 +79,11 @@ function staticGraph(entry) {
 		for (const statement of source.matchAll(/(?:^|[\s;}])(?:import|export)\s+(?:[^'";]*?\sfrom\s+)?["']([^."'][^"']*)["']/gm)) {
 			packages.add(statement[1])
 		}
+		if (lazy) {
+			for (const statement of source.matchAll(/\bimport\s*\(\s*["']([^."'][^"']*)["']/g)) {
+				packages.add(statement[1])
+			}
+		}
 
 		// `import x from "./y"` and `export … from "./y"`, but never `import("./y")`
 		for (const match of source.matchAll(/(?<!\bimport\s*\(\s*)["']([^"']+)["']/g)) {
@@ -84,6 +93,9 @@ function staticGraph(entry) {
 			}
 			const before = source.slice(Math.max(0, match.index - 30), match.index)
 			if (/import\s*\($/.test(before)) {
+				if (lazy) {
+					queue.push(resolve(dirname(file), specifier))
+				}
 				continue
 			}
 			if (!/\b(from|import|export)\b[^;]*$/.test(before)) {
@@ -132,3 +144,32 @@ if (gzip > BUDGET_GZIP) {
 }
 
 console.info('Within budget.')
+
+/**
+ * `@nextcloud/viewer/register` is for apps that only register a handler,
+ * which then ship whatever it can ever load, dynamic imports included: none
+ * of the viewer, none of its handlers, none of what renders them.
+ */
+const REGISTER_ENTRY = 'dist/register.mjs'
+const REGISTER_BUDGET_GZIP = 8 * 1024
+const NEVER_FROM_REGISTER = ['vue', '@nextcloud/vue', '@videojs/html', ...MUST_BE_LAZY_PACKAGES]
+
+const register = staticGraph(resolve(REGISTER_ENTRY), { lazy: true })
+const registerGzip = register.files.reduce((total, file) => total + gzipSync(readFileSync(file)).length, 0)
+console.info(`What importing @nextcloud/viewer/register can ever load: ${register.files.length} files, ${(registerGzip / 1024).toFixed(1)} kB gzipped (budget ${(REGISTER_BUDGET_GZIP / 1024).toFixed(1)} kB)`)
+console.info(`  dependencies: ${register.packages.sort().join(', ') || 'none'}\n`)
+
+const registerChunks = register.files.map((file) => file.replace(/.*\/([^/]+)\.mjs$/, '$1'))
+const leakedIntoRegister = [
+	...MUST_BE_LAZY.filter((chunk) => registerChunks.includes(chunk)),
+	...NEVER_FROM_REGISTER.filter((name) => register.packages.some((used) => used === name || used.startsWith(`${name}/`))),
+]
+if (leakedIntoRegister.length > 0) {
+	console.error(`Registering a handler must not bring the viewer with it, and @nextcloud/viewer/register now reaches: ${leakedIntoRegister.join(', ')}`)
+	process.exit(1)
+}
+if (registerGzip > REGISTER_BUDGET_GZIP) {
+	console.error(`@nextcloud/viewer/register is ${(registerGzip / 1024).toFixed(1)} kB gzipped, over its ${(REGISTER_BUDGET_GZIP / 1024).toFixed(1)} kB budget.`)
+	process.exit(1)
+}
+console.info('Registering stays light.')
