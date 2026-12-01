@@ -5,7 +5,7 @@ import { flushPromises } from '@vue/test-utils'
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { scope } from '../lib/scope.ts'
-import { makeFile } from './factories.ts'
+import { makeFile, mountedApps } from './factories.ts'
 
 /**
  * Load the package the way one more app bundle on the page would: its own
@@ -49,7 +49,7 @@ describe('two copies of the package on one page', () => {
 
 		expect(olderLoad).not.toHaveBeenCalled()
 		expect(newerLoad).toHaveBeenCalledOnce()
-		expect(document.querySelectorAll('#nc-viewer')).toHaveLength(1)
+		expect(mountedApps()).toHaveLength(1)
 
 		// The real modal traps focus once its enter transition ends: wait for
 		// that and close, so nothing of it fires after the document is torn

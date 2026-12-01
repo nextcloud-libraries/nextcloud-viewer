@@ -59,7 +59,7 @@ test.describe('Two copies of the package on one page', () => {
 		await page.getByRole('button', { name: 'photo.jpg' }).click()
 		await viewer.waitForOpen()
 
-		await expect(page.locator('#nc-viewer')).toHaveCount(1)
+		await expect(viewer.container).toHaveCount(1)
 		expect(ownMount).toEqual([])
 		// 0.x beside 2.x: two majors, which the library names in the console
 		expect(warnings.some((warning) => warning.includes('Incompatible versions'))).toBe(true)
