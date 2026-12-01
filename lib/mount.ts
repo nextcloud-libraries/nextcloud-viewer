@@ -32,8 +32,11 @@ export async function mount(): Promise<void> {
 
 	const ViewerApp = createApp(Viewer)
 
+	// Not `#viewer`: on Nextcloud 35 and older the viewer app is still on the
+	// page, and styles the whole page while one exists (`body:has(#viewer)`
+	// hides the header). Its own is the modal, gone once closed; this one stays
 	const ViewerRoot = document.createElement('div')
-	ViewerRoot.id = 'viewer'
+	ViewerRoot.id = 'nc-viewer'
 	document.body.appendChild(ViewerRoot)
 
 	const ViewerInstance = ViewerApp.mount(ViewerRoot)

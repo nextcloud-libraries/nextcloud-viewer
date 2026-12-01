@@ -49,7 +49,7 @@ describe('two copies of the package on one page', () => {
 
 		expect(olderLoad).not.toHaveBeenCalled()
 		expect(newerLoad).toHaveBeenCalledOnce()
-		expect(document.querySelectorAll('#viewer')).toHaveLength(1)
+		expect(document.querySelectorAll('#nc-viewer')).toHaveLength(1)
 
 		// The real modal traps focus once its enter transition ends: wait for
 		// that and close, so nothing of it fires after the document is torn

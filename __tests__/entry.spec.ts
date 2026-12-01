@@ -44,7 +44,7 @@ describe('importing @nextcloud/viewer', () => {
 	it('does not mount anything, or fetch its heavy half, until a file is opened', async () => {
 		await importEntry()
 
-		expect(document.getElementById('viewer')).toBeNull()
+		expect(document.getElementById('nc-viewer')).toBeNull()
 		expect(scope.implementation).toBeUndefined()
 	})
 
@@ -70,8 +70,11 @@ describe('the offered implementation', () => {
 
 		await scope.candidates[0]!.load()
 
-		const root = document.getElementById('viewer')
+		const root = document.getElementById('nc-viewer')
 		expect(root).not.toBeNull()
+		// The viewer app of Nextcloud 35 hides the page's header while a
+		// #viewer exists, and this one is never removed (#195)
+		expect(document.getElementById('viewer')).toBeNull()
 		// The built-in handlers' elements exist only once the viewer does
 		expect(customElements.get('oca-viewer-image')).toBeDefined()
 		expect(customElements.get('oca-viewer-video')).toBeDefined()
