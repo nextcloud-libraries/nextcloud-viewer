@@ -76,3 +76,10 @@ export function registerTestHandlers(...handlers: IHandler[]): void {
 		scope.handlers.set(handler.id, handler)
 	}
 }
+
+/**
+ * The elements a Vue app is mounted on, among the body's children
+ */
+export function mountedApps(): Element[] {
+	return Array.from(document.body.children).filter((element) => '__vue_app__' in element)
+}

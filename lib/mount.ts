@@ -32,8 +32,9 @@ export async function mount(): Promise<void> {
 
 	const ViewerApp = createApp(Viewer)
 
+	// No id: on Nextcloud 35 and older the viewer app's `body:has(#viewer)`
+	// hides the header, and nothing needs to find this root again
 	const ViewerRoot = document.createElement('div')
-	ViewerRoot.id = 'viewer'
 	document.body.appendChild(ViewerRoot)
 
 	const ViewerInstance = ViewerApp.mount(ViewerRoot)

@@ -6,7 +6,7 @@ import { flushPromises } from '@vue/test-utils'
 import { describe, expect, it, vi } from 'vitest'
 import { scope } from '../lib/scope.ts'
 import { version } from '../package.json'
-import { makeFile } from './factories.ts'
+import { makeFile, mountedApps } from './factories.ts'
 
 // The entry does its work on import, so each test imports it fresh
 async function importEntry() {
@@ -44,7 +44,7 @@ describe('importing @nextcloud/viewer', () => {
 	it('does not mount anything, or fetch its heavy half, until a file is opened', async () => {
 		await importEntry()
 
-		expect(document.getElementById('viewer')).toBeNull()
+		expect(mountedApps()).toHaveLength(0)
 		expect(scope.implementation).toBeUndefined()
 	})
 
@@ -70,8 +70,11 @@ describe('the offered implementation', () => {
 
 		await scope.candidates[0]!.load()
 
-		const root = document.getElementById('viewer')
-		expect(root).not.toBeNull()
+		const [root] = mountedApps()
+		expect(mountedApps()).toHaveLength(1)
+		// The viewer app of Nextcloud 35 hides the page's header while a
+		// #viewer exists, and this one is never removed (#195)
+		expect(document.getElementById('viewer')).toBeNull()
 		// The built-in handlers' elements exist only once the viewer does
 		expect(customElements.get('oca-viewer-image')).toBeDefined()
 		expect(customElements.get('oca-viewer-video')).toBeDefined()
