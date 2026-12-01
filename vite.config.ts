@@ -65,6 +65,7 @@ const eagerTranslations = translations.map(({ locale, json }) => ({
 export default defineConfig((env) => {
 	return createLibConfig({
 		index: 'lib/index.ts',
+		register: 'lib/register.ts',
 	}, {
 		// Each chunk imports its own stylesheet, for the app bundling the
 		// library to load along with that chunk. Without it the styles are

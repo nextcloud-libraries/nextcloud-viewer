@@ -48,19 +48,16 @@ function build(catalogs: Catalog[]): Gettext {
 // translates to itself until the full catalog is in.
 let gt = build(__TRANSLATIONS_EAGER__)
 
-let loading: Promise<void> | undefined
-
 /**
- * Load the rest of the catalog and translate from it from then on.
+ * Translate from these catalogs from then on.
  *
- * Called by the viewer as it mounts, before anything renders. Repeated
- * calls share the one fetch.
+ * Kept apart from fetching them (`loadTranslations.ts`): a page that only
+ * registers a handler never loads the full catalog, and should not ship it.
+ *
+ * @param catalogs - The parsed po files to translate from
  */
-export function loadTranslations(): Promise<void> {
-	loading ??= import('./translations.ts').then(({ translations }) => {
-		gt = build(translations)
-	})
-	return loading
+export function setTranslations(catalogs: Catalog[]): void {
+	gt = build(catalogs)
 }
 
 // Bound through the current instance rather than to it, so that strings
