@@ -217,6 +217,11 @@ export function useMediaPlayer(forAudio: boolean, props: ViewerProps, emit: Emit
 	// bound more than once, even though onUpdated may run many times.
 	const disableSwipe = () => emit('update:canSwipe', false)
 	const enableSwipe = () => emit('update:canSwipe', true)
+	// A finger never enters nor leaves the controls, and the viewer swipes on
+	// touch events: dragging the timeline would move to another file. Swiping
+	// comes back once the viewer has seen the touch end, which it hears after
+	// the controls do, as they sit inside it
+	const enableSwipeLater = () => setTimeout(enableSwipe)
 
 	// So the viewer's slideshow waits for the media instead of moving on mid-play
 	const onPlay = () => emit('update:playing', true)
@@ -232,6 +237,9 @@ export function useMediaPlayer(forAudio: boolean, props: ViewerProps, emit: Emit
 		boundControls.forEach((control) => {
 			control.removeEventListener('mouseenter', disableSwipe)
 			control.removeEventListener('mouseleave', enableSwipe)
+			control.removeEventListener('touchstart', disableSwipe)
+			control.removeEventListener('touchend', enableSwipeLater)
+			control.removeEventListener('touchcancel', enableSwipeLater)
 		})
 		boundControls = []
 	}
@@ -258,6 +266,9 @@ export function useMediaPlayer(forAudio: boolean, props: ViewerProps, emit: Emit
 		controls.forEach((control) => {
 			control.addEventListener('mouseenter', disableSwipe)
 			control.addEventListener('mouseleave', enableSwipe)
+			control.addEventListener('touchstart', disableSwipe, { passive: true })
+			control.addEventListener('touchend', enableSwipeLater)
+			control.addEventListener('touchcancel', enableSwipeLater)
 		})
 		boundControls = controls
 	})
