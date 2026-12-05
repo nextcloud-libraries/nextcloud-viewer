@@ -83,3 +83,28 @@ export function registerTestHandlers(...handlers: IHandler[]): void {
 export function mountedApps(): Element[] {
 	return Array.from(document.body.children).filter((element) => '__vue_app__' in element)
 }
+
+/**
+ * A deleted picture, as the trash bin lists it in Files: under its DAV root,
+ * named with when it was deleted, and with a preview sized for that list.
+ *
+ * @param id - Its file id
+ */
+export function makeTrashbinFile(id = 52): File {
+	return new File({
+		id,
+		source: 'https://cloud.example.com/remote.php/dav/trashbin/alice/trash/beach.jpg.d1796042128',
+		root: '/trashbin/alice/trash',
+		displayname: 'beach.jpg',
+		mime: 'image/jpeg',
+		owner: 'alice',
+		// What the trash bin reports: readable, and deletable for good
+		permissions: Permission.READ | Permission.DELETE,
+		attributes: {
+			hasPreview: true,
+			previewUrl: `/index.php/apps/files_trashbin/preview?fileId=${id}&x=32&y=32`,
+			'trashbin-filename': 'beach.jpg',
+			'trashbin-original-location': 'beach.jpg',
+		},
+	})
+}

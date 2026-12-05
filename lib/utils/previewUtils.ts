@@ -84,11 +84,11 @@ function previewSize(available?: AvailableSpace): { x: number, y: number } {
  * @return the preview url if the file have an existing preview or the absolute dav remote path if none.
  */
 export function getPreviewIfAny(file: IFile, available?: AvailableSpace): string {
+	const { x, y } = previewSize(available)
 	if (file.attributes.previewUrl) {
-		return file.attributes.previewUrl
+		return sizedPreviewUrl(file.attributes.previewUrl, x, y)
 	}
 
-	const { x, y } = previewSize(available)
 	// Encoded: this is handed to a media element as its `src`, and a name
 	// holding a `#` or a `?` would otherwise cut the URL short.
 	if (showsOriginal(file, x, y)) {
@@ -129,6 +129,34 @@ function showsOriginal(file: IFile, x: number, y: number): boolean {
 }
 
 /**
+ * The preview an app chose for a file, at the size it is shown in.
+ *
+ * Its size is set as the Files app sets it for its list: the app hands a
+ * preview URL, sized for its own list, and the size asked for replaces
+ * its own. The trash bin's is 32 pixels wide, which the viewer showed a
+ * picture from at full screen. Its proportions are kept (`a=1`) rather
+ * than cropped square.
+ *
+ * @param previewUrl - The preview the app chose
+ * @param x - The most pixels wide
+ * @param y - The most pixels high
+ */
+function sizedPreviewUrl(previewUrl: string, x: number, y: number): string {
+	// No size to ask for, as before the page has one: the app's own then
+	if (x <= 0 || y <= 0) {
+		return previewUrl
+	}
+	const url = new URL(previewUrl, window.location.origin)
+	url.searchParams.set('x', String(x))
+	url.searchParams.set('y', String(y))
+	url.searchParams.set('a', '1')
+	// Kept as the app gave it, relative or not
+	return url.origin === window.location.origin && !/^https?:/.test(previewUrl)
+		? url.pathname + url.search
+		: url.href
+}
+
+/**
  * The server's preview of a file, at the size it would be shown in.
  *
  * Nothing for a file without one, nor for a preview an app chose
@@ -150,7 +178,7 @@ export function getServerPreview(file: IFile, available?: AvailableSpace): strin
  * The most detailed preview the server will render of a file, to zoom into.
  *
  * Nothing for a file without a server preview, or with one an app chose
- * (`previewUrl`), whose size is not ours to change.
+ * (`previewUrl`), which its app sized for its own list.
  *
  * @param file - The file to resolve a preview URL for
  */
