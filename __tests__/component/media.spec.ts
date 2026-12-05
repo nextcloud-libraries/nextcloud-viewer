@@ -1046,6 +1046,25 @@ describe('the listeners on the player controls', () => {
 
 		expect(unbind.every((spy) => spy.mock.calls.length > 0)).toBe(true)
 	})
+
+	// The viewer swipes on touch events, and a finger dragging the timeline
+	// is one: it would move to another file
+	it('stop a touch on the controls from swiping, until the viewer has seen it end', async () => {
+		vi.useFakeTimers()
+		const file = makeFile({ basename: 'clip.mp4', mime: 'video/mp4' })
+		const wrapper = mount(Videos, { props: makeProps({ file, files: [file] }) })
+		await flushPromises()
+		await wrapper.setProps({ maxWidth: 900 })
+		const controls = controlsOf(wrapper)
+
+		controls.dispatchEvent(new Event('touchstart'))
+		controls.dispatchEvent(new Event('touchend'))
+		expect(wrapper.emitted('update:canSwipe')).toEqual([[false]])
+
+		vi.runAllTimers()
+		expect(wrapper.emitted('update:canSwipe')).toEqual([[false], [true]])
+		vi.useRealTimers()
+	})
 })
 
 describe('Audios.vue (smoke)', () => {
