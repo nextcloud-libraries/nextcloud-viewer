@@ -2209,6 +2209,14 @@ defineExpose<ViewerAPI>({
 		background-color: var(--color-main-background) !important;
 	}
 
+	// NcModal gives its arrows 300px at the least, which on a phone held
+	// sideways is the whole height: they lay over the player's controls and
+	// took the taps meant for them. A third of the screen stays clear of both ends
+	:deep(.prev),
+	:deep(.next) {
+		min-height: 0;
+	}
+
 	:deep(.modal-container__content) {
 		display: flex;
 		justify-content: center;
