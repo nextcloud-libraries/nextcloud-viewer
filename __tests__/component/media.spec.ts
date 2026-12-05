@@ -127,12 +127,13 @@ import Videos from '../../lib/components/Videos.vue'
 import { useMediaPlayer } from '../../lib/composables/useMediaPlayer.ts'
 import { useVideojsAdapter } from '../../lib/composables/useVideojsAdapter.ts'
 import { logger } from '../../lib/services/logger.ts'
-import { preloadImage, preloadMedia, preloadPreview } from '../../lib/services/mediaPreloader.ts'
+import { preloadImage, preloadImageSize, preloadMedia, preloadPreview } from '../../lib/services/mediaPreloader.ts'
 import { formatRate } from '../../lib/utils/playerTranslations.ts'
 
 const preloadMediaMock = vi.mocked(preloadMedia)
 const preloadPreviewMock = vi.mocked(preloadPreview)
 const preloadImageMock = vi.mocked(preloadImage)
+const preloadImageSizeMock = vi.mocked(preloadImageSize)
 
 /**
  * Build the full ViewerProps set with sensible defaults for a mounted media component.
@@ -167,6 +168,7 @@ beforeEach(() => {
 	preloadMediaMock.mockClear()
 	preloadPreviewMock.mockClear()
 	preloadImageMock.mockReset()
+	preloadImageSizeMock.mockClear()
 })
 
 describe('Images.vue', () => {
@@ -1103,21 +1105,21 @@ describe('zooming into a picture', () => {
 	const drawnWidth = (wrapper: VueWrapper) => Number.parseInt((wrapper.find('img').element as HTMLImageElement).style.width)
 
 	it('asks for its most detailed preview the first time it is zoomed into, and shows it', async () => {
-		preloadImageMock.mockResolvedValue(4000)
+		preloadImageSizeMock.mockResolvedValueOnce({ width: 4000, height: 4000 })
 		const { wrapper } = await mountPreviewed()
-		expect(preloadImageMock).not.toHaveBeenCalled()
+		expect(preloadImageSizeMock).not.toHaveBeenCalled()
 
 		await zoomIn(wrapper, 3)
 
-		expect(preloadImageMock).toHaveBeenCalledOnce()
-		const [url] = preloadImageMock.mock.calls[0]!
+		expect(preloadImageSizeMock).toHaveBeenCalledOnce()
+		const [url] = preloadImageSizeMock.mock.calls[0]!
 		expect(url).toContain('x=8192')
 		expect(url).toContain('y=8192')
 		expect(wrapper.find('img').attributes('src')).toBe(url)
 	})
 
 	it('stays the size it was drawn at when the sharper one replaces it', async () => {
-		preloadImageMock.mockResolvedValue(4001)
+		preloadImageSizeMock.mockResolvedValueOnce({ width: 4001, height: 3999 })
 		const { wrapper } = await mountPreviewed()
 		await zoomIn(wrapper, 3)
 		const drawn = (wrapper.find('img').element as HTMLImageElement).style.cssText
@@ -1134,7 +1136,7 @@ describe('zooming into a picture', () => {
 	})
 
 	it('zooms in until a pixel of the picture is four on screen', async () => {
-		preloadImageMock.mockResolvedValue(4000)
+		preloadImageSizeMock.mockResolvedValueOnce({ width: 4000, height: 4000 })
 		const { wrapper } = await mountPreviewed()
 
 		await zoomIn(wrapper, 40)
@@ -1146,7 +1148,7 @@ describe('zooming into a picture', () => {
 
 	it('stops at five times for a picture the preview already shows in full', async () => {
 		// The server renders nothing past the original
-		preloadImageMock.mockResolvedValue(1000)
+		preloadImageSizeMock.mockResolvedValueOnce({ width: 1000, height: 1000 })
 		const { wrapper } = await mountPreviewed()
 		const preview = wrapper.find('img').attributes('src')
 
@@ -1157,7 +1159,7 @@ describe('zooming into a picture', () => {
 	})
 
 	it('keeps the picture it has when the sharper one does not come', async () => {
-		preloadImageMock.mockRejectedValue(new Error('Could not load'))
+		preloadImageSizeMock.mockRejectedValueOnce(new Error('Could not load'))
 		const { wrapper } = await mountPreviewed()
 		const preview = wrapper.find('img').attributes('src')
 
@@ -1169,7 +1171,7 @@ describe('zooming into a picture', () => {
 	})
 
 	it('zooms as far as the size Photos recorded, before the sharper picture comes', async () => {
-		preloadImageMock.mockRejectedValue(new Error('Could not load'))
+		preloadImageSizeMock.mockRejectedValueOnce(new Error('Could not load'))
 		const { wrapper } = await mountPreviewed({ hasPreview: true, 'metadata-photos-size': { width: 4000, height: 4000 } })
 
 		await zoomIn(wrapper, 40)
@@ -1179,7 +1181,7 @@ describe('zooming into a picture', () => {
 
 	it('asks with the preview header on a share that forbids downloading', async () => {
 		preloadPreviewMock.mockResolvedValue('blob:detail')
-		preloadImageMock.mockResolvedValue(4000)
+		preloadImageSizeMock.mockResolvedValueOnce({ width: 4000, height: 4000 })
 		const { wrapper } = await mountPreviewed({
 			hasPreview: true,
 			'share-attributes': JSON.stringify([{ scope: 'permissions', key: 'download', value: false }]),
@@ -1189,8 +1191,43 @@ describe('zooming into a picture', () => {
 
 		const [url] = preloadPreviewMock.mock.calls.at(-1)!
 		expect(url).toContain('x=8192')
-		expect(preloadImageMock).toHaveBeenCalledWith('blob:detail', expect.any(AbortSignal))
+		expect(preloadImageSizeMock).toHaveBeenCalledWith('blob:detail', expect.any(AbortSignal))
 		expect(wrapper.find('img').attributes('src')).toBe('blob:detail')
+	})
+
+	// The server caps the long side, 4096 by default: a very tall picture
+	// comes as a strip nobody can read, however far it is zoomed
+	describe('a picture the server only previews as a narrow strip', () => {
+		beforeEach(() => {
+			vi.stubGlobal('screen', { width: 1920, height: 1080 })
+		})
+
+		afterEach(() => {
+			vi.unstubAllGlobals()
+		})
+
+		it('is read from the file itself', async () => {
+			preloadImageSizeMock.mockResolvedValueOnce({ width: 335, height: 4096 })
+			preloadImageMock.mockResolvedValueOnce(1081)
+			const { wrapper, file } = await mountPreviewed()
+
+			await zoomIn(wrapper, 1)
+
+			expect(preloadImageMock).toHaveBeenCalledWith(file.encodedSource, expect.any(AbortSignal))
+			expect(wrapper.find('img').attributes('src')).toBe(file.encodedSource)
+		})
+
+		it('keeps the picture it has when the file does not come', async () => {
+			preloadImageSizeMock.mockResolvedValueOnce({ width: 335, height: 4096 })
+			preloadImageMock.mockRejectedValueOnce(new Error('Could not load'))
+			const { wrapper } = await mountPreviewed()
+			const preview = wrapper.find('img').attributes('src')
+
+			await zoomIn(wrapper, 1)
+
+			expect(wrapper.find('img').attributes('src')).toBe(preview)
+			expect(wrapper.emitted('errored')).toBeUndefined()
+		})
 	})
 
 	it('asks for nothing more when it shows the file itself', async () => {
@@ -1198,7 +1235,7 @@ describe('zooming into a picture', () => {
 
 		await zoomIn(wrapper, 3)
 
-		expect(preloadImageMock).not.toHaveBeenCalled()
+		expect(preloadImageSizeMock).not.toHaveBeenCalled()
 	})
 })
 
