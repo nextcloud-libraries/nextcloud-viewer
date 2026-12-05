@@ -41,9 +41,12 @@ const MUST_BE_LAZY = ['mount', 'mountViewerFile', 'Images', 'Videos', 'Audios', 
  * The chunk names above only catch this library's own code. These are
  * dependencies, which leave the bundle as bare specifiers and so never
  * appear there: the canvas library and the editor built on it, and the
- * score renderer, which is two megabytes by itself.
+ * score renderer, which is two megabytes by itself. And Vue itself: every
+ * app bundles its own copy of this library, and one importing Vue at the top
+ * level has each of them load its own Vue runtime on every page, 46 kB
+ * gzipped for Text (#199).
  */
-const MUST_BE_LAZY_PACKAGES = ['konva', 'opensheetmusicdisplay', '@nextcloud/image-editor']
+const MUST_BE_LAZY_PACKAGES = ['konva', 'opensheetmusicdisplay', '@nextcloud/image-editor', 'vue']
 
 const ENTRY = 'dist/index.mjs'
 
