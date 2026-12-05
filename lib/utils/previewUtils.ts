@@ -50,6 +50,18 @@ const SIZE_STEP = 256
 const LARGEST_PREVIEW = 8192
 
 /**
+ * Where the server caps its previews when its capabilities do not say:
+ * `preview_max_x`/`preview_max_y` default to 4096
+ */
+const DEFAULT_PREVIEW_MAX = 4096
+
+/**
+ * The largest file read in place of its preview to zoom into. Past this,
+ * the strip it replaces is the better deal than waiting on the download
+ */
+const MAX_ORIGINAL_BYTES = 50 * 1024 * 1024
+
+/**
  * The pixel size to ask a preview for.
  *
  * As many pixels as the space it has to fill, and never more than the
@@ -227,4 +239,37 @@ function serverPreview(file: IFile, x: number, y: number): string | undefined {
 		return undefined
 	}
 	return generateUrl(`/core/preview?${searchParams}`)
+}
+
+/**
+ * The file itself, to zoom into when its most detailed preview is a strip.
+ *
+ * The server caps the long side of a preview (4096 pixels by default), so a
+ * very tall or very wide picture comes as a strip narrower than the screen:
+ * nothing in it is readable, however far it is zoomed. A picture the preview
+ * already shows wider than the screen is left to its preview, which is
+ * enough to zoom into and a fraction of the download.
+ *
+ * Only for a file the browser shows, the share lets download, and that is
+ * not too large to fetch.
+ *
+ * @param file - The file shown
+ * @param preview - Its most detailed preview
+ * @param preview.width - How many pixels wide it is
+ * @param preview.height - How many pixels high it is
+ */
+export function originalForZoom(file: IFile, preview: { width: number, height: number }): string | undefined {
+	if (!browserSupportedMimes.includes(file.mime ?? '')
+		|| !canDownload(file)
+		|| (file.size ?? 0) > MAX_ORIGINAL_BYTES) {
+		return undefined
+	}
+	const limit = (getCapabilities() as PreviewCapabilities).core?.previews
+	const cappedWidth = preview.width >= (limit?.max_width || DEFAULT_PREVIEW_MAX)
+	const cappedHeight = preview.height >= (limit?.max_height || DEFAULT_PREVIEW_MAX)
+	const display = previewSize()
+	if ((cappedHeight && preview.width < display.x) || (cappedWidth && preview.height < display.y)) {
+		return file.encodedSource
+	}
+	return undefined
 }
