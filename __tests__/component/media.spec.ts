@@ -9,7 +9,7 @@ import type { ViewerProps } from '../../lib/viewer.ts'
 import { flushPromises, mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent, h, nextTick } from 'vue'
-import { makeFile, makeTrashbinFile } from '../factories.ts'
+import { makeBlobFile, makeFile, makeTrashbinFile } from '../factories.ts'
 
 // Resolve/keep the real network-free path: preloadMedia is the only fetch the
 // media components perform, so we replace it with a deterministic fake blob URL.
@@ -546,6 +546,21 @@ describe('Videos.vue (smoke)', () => {
 		const skin = wrapper.find('video-skin').element as HTMLElement
 		expect(skin.style.width).toBe(width)
 		expect(skin.style.height).toBe(height)
+	})
+})
+
+// Since @nextcloud/files 4.2, an app can open what it made in the browser
+describe('a file that only has an object URL', () => {
+	it.each([
+		['an image', Images, 'photo.jpg', 'image/jpeg', 'img'],
+		['a video', Videos, 'clip.webm', 'video/webm', 'video'],
+		['an audio file', Audios, 'song.webm', 'audio/webm', 'audio'],
+	])('shows %s from it', async (_name, component, displayname, mime, element) => {
+		const file = makeBlobFile(displayname, mime)
+		const wrapper = mount(component, { props: makeProps({ file, files: [file] }) })
+		await flushPromises()
+
+		expect(wrapper.find(element).attributes('src')).toBe(file.source)
 	})
 })
 
