@@ -44,6 +44,9 @@
 				<NcHotkey :label="t('Full screen')" hotkey="F" />
 			</NcHotkeyList>
 			<NcHotkeyList :label="t('View')">
+				<NcHotkey :label="t('Zoom in')" hotkey="+" />
+				<NcHotkey :label="t('Zoom out')" hotkey="-" />
+				<NcHotkey :label="t('Fit to screen')" hotkey="0" />
 				<NcHotkey :label="t('Switch between side by side and differences')" hotkey="D" />
 				<NcHotkey :label="t('Show these settings')" hotkey="?" />
 			</NcHotkeyList>

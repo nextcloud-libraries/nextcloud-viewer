@@ -1270,6 +1270,91 @@ describe('zooming into a picture', () => {
 	})
 })
 
+describe('the zoom controls of a picture', () => {
+	/**
+	 * Mount a loaded picture drawn 1000 pixels wide.
+	 *
+	 * @param overrides - Props to override
+	 */
+	async function mountLoaded(overrides: Partial<ViewerProps> = {}) {
+		const file = makeFile({ basename: 'map.png', mime: 'image/png' })
+		const wrapper = mountImages({ file, files: [file], shown: true, ...overrides })
+		await flushPromises()
+		const image = wrapper.find('img').element as HTMLImageElement
+		Object.defineProperty(image, 'naturalWidth', { value: 1000, configurable: true })
+		Object.defineProperty(image, 'naturalHeight', { value: 1000, configurable: true })
+		await wrapper.find('img').trigger('load')
+		return wrapper
+	}
+
+	/** The width the picture is drawn at, in pixels */
+	const drawnWidth = (wrapper: VueWrapper) => Number.parseInt((wrapper.find('img').element as HTMLImageElement).style.width)
+	/** One of the bar's buttons, by its label */
+	const button = (wrapper: VueWrapper, label: string) => wrapper.find(`.image-zoom-bar button[aria-label="${label}"]`)
+	/** Press a key on the page */
+	const press = async (key: string) => {
+		document.body.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }))
+		await flushPromises()
+	}
+
+	it('zoom in a step at a time, and back out to the picture fitted', async () => {
+		const wrapper = await mountLoaded()
+
+		await button(wrapper, 'Zoom in').trigger('click')
+		expect(drawnWidth(wrapper)).toBe(1500)
+		expect(wrapper.emitted('update:canSwipe')).toEqual([[false]])
+
+		await button(wrapper, 'Zoom out').trigger('click')
+		expect(drawnWidth(wrapper)).toBe(1000)
+		expect(wrapper.emitted('update:canSwipe')).toEqual([[false], [true]])
+	})
+
+	it('stop at the furthest the picture zooms', async () => {
+		const wrapper = await mountLoaded()
+
+		for (let step = 0; step < 10; step++) {
+			await button(wrapper, 'Zoom in').trigger('click')
+		}
+
+		// Five times for a picture whose own pixels are not known to be more
+		expect(drawnWidth(wrapper)).toBe(5000)
+		expect(button(wrapper, 'Zoom in').attributes('disabled')).toBeDefined()
+	})
+
+	it('are on the keyboard too, while the picture is on screen', async () => {
+		const wrapper = await mountLoaded()
+
+		await press('+')
+		await press('=')
+		expect(drawnWidth(wrapper)).toBe(2250)
+		await press('-')
+		expect(drawnWidth(wrapper)).toBe(1500)
+		await press('0')
+		expect(drawnWidth(wrapper)).toBe(1000)
+	})
+
+	// The neighbours are mounted ahead, hidden, and must not zoom along
+	it('leave the keyboard alone for a picture not on screen', async () => {
+		const wrapper = await mountLoaded({ shown: false })
+
+		await press('+')
+
+		expect(drawnWidth(wrapper)).toBe(1000)
+	})
+
+	it('are not offered on a picture shown inline, nor on one of two compared', async () => {
+		for (const overrides of [{ embedded: true }, { comparison: 'side-by-side' as const }]) {
+			const wrapper = await mountLoaded(overrides)
+
+			await press('+')
+
+			expect(wrapper.find('.image-zoom-bar').exists()).toBe(false)
+			expect(drawnWidth(wrapper)).toBe(1000)
+			wrapper.unmount()
+		}
+	})
+})
+
 describe('an image from a share that forbids downloading', () => {
 	const restricted = () => makeFile({
 		basename: 'restricted.jpg',

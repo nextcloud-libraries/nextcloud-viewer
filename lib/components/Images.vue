@@ -78,6 +78,14 @@
 				</button>
 			</template>
 		</template>
+		<ImageZoomBar
+			v-if="offersZoomControls && data !== null && loaded"
+			class="image_zoom_bar"
+			:zoomRatio="zoomRatio"
+			:zoomLimit="zoomLimit"
+			@zoomIn="zoomStep(true)"
+			@zoomOut="zoomStep(false)"
+			@reset="resetZoom" />
 	</div>
 </template>
 
@@ -85,10 +93,12 @@
 import type { ViewerEmits, ViewerProps } from '../viewer.ts'
 
 import axios from '@nextcloud/axios'
+import { useHotKey } from '@nextcloud/vue/composables/useHotKey'
 import { computed, nextTick, onUnmounted, ref, watch } from 'vue'
 import NcLoadingIcon from '@nextcloud/vue/components/NcLoadingIcon'
 import PlayCircleOutline from 'vue-material-design-icons/PlayCircleOutline.vue'
 import ImageDifferences from './ImageDifferences.vue'
+import ImageZoomBar from './ImageZoomBar.vue'
 import { useViewerProps } from '../composables/useViewerProps.ts'
 import { logger } from '../services/logger.ts'
 import { preloadImage, preloadImageSize, preloadMedia, preloadPreview } from '../services/mediaPreloader.ts'
@@ -150,6 +160,11 @@ const MIN_ZOOM_LIMIT = 5
  * are still easier to read a few times bigger.
  */
 const PIXEL_ZOOM_LIMIT = 4
+/**
+ * How much one press of a zoom button or key zooms by: further than a notch
+ * of the wheel, as a press is a deliberate step and not a continuous move
+ */
+const ZOOM_STEP = 1.5
 
 // Whether what is shown is the server's preview, which a sharper one can
 // replace, rather than the file itself or a preview an app chose
@@ -630,6 +645,62 @@ function updateZoom(event: WheelEvent) {
 }
 
 /**
+ * Zoom one step in or out, around the middle of what is on screen of the
+ * picture: the buttons and keys have no pointer to zoom towards.
+ *
+ * @param zoomIn - Whether to zoom in rather than out
+ */
+function zoomStep(zoomIn: boolean) {
+	const element = image.value ?? video.value
+	if (!element) {
+		return
+	}
+	const newZoomRatio = zoomIn
+		? Math.min(zoomRatio.value * ZOOM_STEP, zoomLimit.value)
+		: zoomRatio.value / ZOOM_STEP
+	if (newZoomRatio <= 1) {
+		return resetZoom()
+	}
+
+	emit('update:canSwipe', false)
+	// A zoomed picture runs past the screen: its middle may be off it
+	const rect = element.getBoundingClientRect()
+	const x = (Math.max(rect.left, 0) + Math.min(rect.right, window.innerWidth)) / 2
+	const y = (Math.max(rect.top, 0) + Math.min(rect.bottom, window.innerHeight)) / 2
+	updateZoomAndShift(x, y, newZoomRatio)
+}
+
+// Not on a picture shown inline as the preview of a link, nor on one of two
+// compared: small or side by side, the controls would cover them
+const offersZoomControls = computed(() => !props.embedded && !props.comparison)
+
+/**
+ * Whether the zoom keys are for this picture: the one on screen, and not
+ * while it is edited
+ */
+const zoomKeysActive = () => offersZoomControls.value && props.shown && !props.editing && loaded.value
+
+// + is a shifted key on many layouts, = the same key unshifted
+useHotKey(['+', '='], (event) => {
+	if (zoomKeysActive()) {
+		event.preventDefault()
+		zoomStep(true)
+	}
+}, { allowInModal: true })
+useHotKey('-', (event) => {
+	if (zoomKeysActive()) {
+		event.preventDefault()
+		zoomStep(false)
+	}
+}, { allowInModal: true })
+useHotKey('0', (event) => {
+	if (zoomKeysActive()) {
+		event.preventDefault()
+		resetZoom()
+	}
+}, { allowInModal: true })
+
+/**
  * Reset zoom to original state
  */
 function resetZoom() {
@@ -872,6 +943,23 @@ img, video {
 	&.dragging {
 		transition: none !important;
 		cursor: move;
+	}
+}
+
+// Out of the way until the picture is pointed at, and there whenever the
+// keyboard reaches it. Touch has no hover: there it always shows
+.image_zoom_bar {
+	z-index: 10020;
+	opacity: 0;
+	transition: opacity var(--animation-quick, 100ms);
+
+	.image_container:hover &,
+	&:focus-within {
+		opacity: 1;
+	}
+
+	@media (hover: none) {
+		opacity: 1;
 	}
 }
 
