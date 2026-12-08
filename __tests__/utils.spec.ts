@@ -14,7 +14,7 @@ import {
 	findLivePhotoPeerFromName,
 	videoPosters,
 } from '../lib/utils/livePhotoUtils.ts'
-import { getLargestPreview, getPreviewIfAny } from '../lib/utils/previewUtils.ts'
+import { getLargestPreview, getPreviewIfAny, originalForZoom } from '../lib/utils/previewUtils.ts'
 import { makeFile, makeTrashbinFile } from './factories.ts'
 
 // generateUrl echoes the given path so we can assert on the built query string.
@@ -300,6 +300,44 @@ describe('previewUtils.getPreviewIfAny', () => {
 	it('has no larger preview for a file without one, or with one an app chose', () => {
 		expect(getLargestPreview(makeFileWithAttributes({ hasPreview: false }))).toBeUndefined()
 		expect(getLargestPreview(makeFileWithAttributes({ previewUrl: '/direct/preview.png', hasPreview: true }))).toBeUndefined()
+	})
+
+	// The display is 2000×1600 device pixels here
+	describe('read whole to zoom into', () => {
+		const source = 'https://cloud.example.com/remote.php/dav/files/admin/photo.jpg'
+
+		// The server caps the long side at 4096 by default
+		it('is a picture the server previews as a strip narrower than the display', () => {
+			expect(originalForZoom(makeFileWithAttributes({ hasPreview: true }), { width: 335, height: 4096 })).toBe(source)
+			expect(originalForZoom(makeFileWithAttributes({ hasPreview: true }), { width: 4096, height: 410 })).toBe(source)
+		})
+
+		it('is not a picture whose largest preview is wider than the display', () => {
+			expect(originalForZoom(makeFileWithAttributes({ hasPreview: true }), { width: 4096, height: 2731 })).toBeUndefined()
+		})
+
+		it('is not a picture the server previews in full', () => {
+			expect(originalForZoom(makeFileWithAttributes({ hasPreview: true }), { width: 335, height: 4000 })).toBeUndefined()
+		})
+
+		it('follows the cap the server says it has', () => {
+			capabilities.value = { core: { previews: { max_width: 2048, max_height: 2048 } } }
+			expect(originalForZoom(makeFileWithAttributes({ hasPreview: true }), { width: 168, height: 2048 })).toBe(source)
+		})
+
+		it('is not a file of a share that forbids downloading', () => {
+			const file = makeFileWithAttributes({
+				hasPreview: true,
+				'share-attributes': JSON.stringify([{ scope: 'permissions', key: 'download', value: false }]),
+			})
+			expect(originalForZoom(file, { width: 335, height: 4096 })).toBeUndefined()
+		})
+
+		it('is not a file the browser cannot show, nor one too large to fetch', () => {
+			const file = (mime: string, size: number) => new File({ id: 99, source, root: '/files/admin', mime, owner: 'admin', size, attributes: { hasPreview: true } })
+			expect(originalForZoom(file('image/heic', 1024), { width: 335, height: 4096 })).toBeUndefined()
+			expect(originalForZoom(file('image/png', 60 * 1024 * 1024), { width: 335, height: 4096 })).toBeUndefined()
+		})
 	})
 })
 

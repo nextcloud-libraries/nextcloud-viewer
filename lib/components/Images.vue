@@ -91,12 +91,12 @@ import PlayCircleOutline from 'vue-material-design-icons/PlayCircleOutline.vue'
 import ImageDifferences from './ImageDifferences.vue'
 import { useViewerProps } from '../composables/useViewerProps.ts'
 import { logger } from '../services/logger.ts'
-import { preloadImage, preloadMedia, preloadPreview } from '../services/mediaPreloader.ts'
+import { preloadImage, preloadImageSize, preloadMedia, preloadPreview } from '../services/mediaPreloader.ts'
 import { canDownload } from '../utils/canDownload.ts'
 import { t } from '../utils/l10n.ts'
 import { findLivePhotoPeerFromFileId } from '../utils/livePhotoUtils.ts'
 import { photoSize } from '../utils/photoMetadata.ts'
-import { getLargestPreview, getPreviewIfAny } from '../utils/previewUtils.ts'
+import { getLargestPreview, getPreviewIfAny, originalForZoom } from '../utils/previewUtils.ts'
 
 defineOptions({
 	name: 'ViewerImages',
@@ -425,11 +425,25 @@ async function fetchDetail() {
 	try {
 		// A share that forbids downloading answers a preview only to the
 		// header the viewer sends, which an element cannot set itself
-		const source = canDownload(props.file) ? url : await preloadPreview(url, signal)
+		let source = canDownload(props.file) ? url : await preloadPreview(url, signal)
 		unshown = source === url ? null : source
-		const detailWidth = await preloadImage(source, signal)
+		const detail = await preloadImageSize(source, signal)
 		if (signal.aborted) {
 			return
+		}
+		let detailWidth = detail.width
+		// A strip the server capped: the file itself is the only way to read it
+		const original = originalForZoom(props.file, detail)
+		if (original !== undefined) {
+			try {
+				detailWidth = await preloadImage(original, signal)
+				source = original
+			} catch (error) {
+				if (signal.aborted) {
+					return
+				}
+				logger.debug(`Could not fetch ${filename.value} to zoom into, keeping its preview`, { error })
+			}
 		}
 		// The server never renders past the original, so this is as much
 		// as there is: the zoom may go that far even when it shows nothing new
