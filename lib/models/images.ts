@@ -4,7 +4,6 @@
  */
 
 import { getCapabilities } from '@nextcloud/capabilities'
-import { defineCustomElement } from 'vue'
 import { registerHandler } from '../handlers.ts'
 import { logger } from '../services/logger.ts'
 import { defineCustomElementOnce } from '../utils/customElements.ts'
@@ -109,7 +108,12 @@ export const tagName = 'oca-viewer-image'
  * Define the custom element the image handler names.
  */
 export async function registerImageCustomElement(): Promise<void> {
-	const { default: Images } = await import('../components/Images.vue')
+	// Vue comes with the component rather than with the package: this module
+	// is loaded on every page, which should not be made to load Vue for it
+	const [{ defineCustomElement }, { default: Images }] = await Promise.all([
+		import('vue'),
+		import('../components/Images.vue'),
+	])
 	const ImageElement = defineCustomElement(Images, {
 		shadowRoot: false,
 	})
