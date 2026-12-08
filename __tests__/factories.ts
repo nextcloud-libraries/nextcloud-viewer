@@ -51,6 +51,24 @@ export function makeFile(options: MakeFileOptions = {}): File {
 }
 
 /**
+ * A file an app made in the browser, which only has an object URL: a mail
+ * turned into a PDF, a file staged for upload.
+ *
+ * @param displayname - Its name
+ * @param mime - Its type
+ */
+export function makeBlobFile(displayname: string, mime: string): File {
+	return new File({
+		source: 'blob:https://cloud.example.com/0a1b2c3d-4e5f-6789-abcd-ef0123456789',
+		root: '/',
+		displayname,
+		mime,
+		owner: null,
+		permissions: Permission.READ,
+	})
+}
+
+/**
  * Build a viewer handler for tests. Defaults to a handler that accepts everything.
  *
  * @param overrides - Partial handler fields to override the defaults

@@ -476,6 +476,32 @@ Signatures:
 - `compare(file: File, base: File, options?: { view?: 'side-by-side' | 'differences', handlerId?: string }): Promise<ViewerSession>`
 - `close(): void`
 
+#### Opening a file made in the browser
+
+A file that only exists in the page, like a mail turned into a PDF or a file
+picked for upload, can be opened from its object URL. `@nextcloud/files` 4.2 and
+newer accept `blob:` sources:
+
+```ts
+import { File, Permission } from '@nextcloud/files'
+
+const url = URL.createObjectURL(blob)
+const file = new File({
+	source: url,
+	root: '/',
+	displayname: 'invoice.pdf',
+	mime: 'application/pdf',
+	owner: null,
+	// Read-only: there is nothing to save it back to
+	permissions: Permission.READ,
+})
+const session = await getViewer().open([file], file)
+session.addEventListener('close', () => URL.revokeObjectURL(url))
+```
+
+The handlers for images, video and audio show it as it is, and any other handler
+gets it by its mime as usual.
+
 #### Following what the viewer does
 
 The viewer tells about itself with events, shaped like the ones handler elements
