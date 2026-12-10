@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: AGPL-3.0-or-later
  */
 import type { IFile } from '@nextcloud/files'
-import type { ViewerBeforeDownloadDetail } from './viewer.ts'
+import type { ViewerBeforeDownloadDetail, ViewerSaveDetail } from './viewer.ts'
 
 /**
  * What the viewer tells about itself, on the viewer (`getViewer()`) for any
@@ -34,10 +34,18 @@ export interface ViewerEventMap {
 	 * download, and a promise that rejects cancels it.
 	 */
 	'before-download': CustomEvent<ViewerBeforeDownloadDetail>
+
+	/**
+	 * A file made in the browser, with a `blob:` source, was edited. The
+	 * viewer cannot write it, so the page that opened it keeps the edited
+	 * bytes: the save waits for what is handed to `waitUntil()`, and fails
+	 * when nothing is, or when it rejects.
+	 */
+	save: CustomEvent<ViewerSaveDetail>
 }
 
 /** The events telling what happened, whose `detail` holds the values */
-export type ViewerNotification = Exclude<keyof ViewerEventMap, 'before-download'>
+export type ViewerNotification = Exclude<keyof ViewerEventMap, 'before-download' | 'save'>
 
 /**
  * Dispatch one of the viewer's events.

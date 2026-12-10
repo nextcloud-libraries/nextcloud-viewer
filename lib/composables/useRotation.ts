@@ -14,6 +14,7 @@ import { readJpegOrientation, rotateOrientation, setJpegOrientation } from '@nex
 import { computed, onScopeDispose, ref, watch } from 'vue'
 import { logger } from '../services/logger.ts'
 import { t } from '../utils/l10n.ts'
+import { isLocalFile } from '../utils/localFile.ts'
 
 /**
  * How long the viewer waits after the last turn before writing.
@@ -94,7 +95,9 @@ export function useRotation(file: Ref<IFile | undefined>, onWritten?: (node: IFi
 	 * rotation that quietly fails to stick.
 	 */
 	const canRotate = computed(() => file.value?.mime === ROTATABLE_MIME
-		&& ((file.value?.permissions ?? Permission.NONE) & Permission.UPDATE) !== 0)
+		&& ((file.value?.permissions ?? Permission.NONE) & Permission.UPDATE) !== 0
+		// A file made in the browser has no server copy to turn
+		&& !isLocalFile(file.value))
 
 	/** Turn the picture on screen a quarter anticlockwise */
 	function rotateLeft(): void {

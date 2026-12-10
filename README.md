@@ -502,6 +502,20 @@ session.addEventListener('close', () => URL.revokeObjectURL(url))
 The handlers for images, video and audio show it as it is, and any other handler
 gets it by its mime as usual.
 
+To let the user edit such an image, give the node `Permission.UPDATE`. The
+viewer has nowhere to write a `blob:` source, so it hands the edited image back
+with a `save` event, and you keep it. The editor stays open until the promise
+handed to `waitUntil()` settles. If nothing is handed, or the promise rejects,
+the save fails and the edit stays in the editor:
+
+```ts
+session.addEventListener('save', ({ detail: { file, blob, waitUntil } }) => {
+	waitUntil(replaceStagedImage(file, blob))
+})
+```
+
+Rotating is not offered for such a file, as it writes the server copy.
+
 #### Following what the viewer does
 
 The viewer tells about itself with events, shaped like the ones handler elements
@@ -513,6 +527,7 @@ emit: a `CustomEvent` whose `detail` holds the values.
 | `update:editing` | `[editing: boolean]`  | Editing was entered or left                                        |
 | `close`          | `[]`                  | The viewer closed                                                  |
 | `before-download` | `{ file, waitUntil }` | The file shown is about to be downloaded. The same event the handler's element gets, see above: the download waits for what is handed to `waitUntil()` |
+| `save`          | `{ file, blob, waitUntil }` | A file made in the browser was edited, see above: the save waits for what is handed to `waitUntil()`, and fails without it |
 
 `open()`, `openFolder()` and `compare()` resolve with the session of that
 opening, which tells its opener only. It hears of the file shown and of editing

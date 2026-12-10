@@ -4,6 +4,7 @@
  */
 import type { VueWrapper } from '@vue/test-utils'
 import type { ViewerSession } from '../../lib/session.ts'
+import type { ViewerSaveDetail } from '../../lib/viewer.ts'
 
 import { flushPromises } from '@vue/test-utils'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -26,7 +27,7 @@ import { subscribe } from '@nextcloud/event-bus'
 import { Folder, Permission, registerFileAction } from '@nextcloud/files'
 import { fetchFolderContent } from '../../lib/services/dav.ts'
 import { logger } from '../../lib/services/logger.ts'
-import { makeFile, makeHandler } from '../factories.ts'
+import { makeBlobFile, makeFile, makeHandler } from '../factories.ts'
 import { mountViewer } from './mountViewer.ts'
 
 const NO_PLUGIN = 'There was no plugin available to open this file.'
@@ -452,6 +453,29 @@ describe('the editing option', () => {
 		wrapper.find('oca-viewer-image').element.dispatchEvent(new CustomEvent('loaded'))
 		await wrapper.vm.$nextTick()
 		expect(modalProps().slideshowPaused).toBe(false)
+	})
+
+	it('hands an edit of a file made in the browser to the page, and shows it', async () => {
+		const createUrl = vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:edited')
+		const { vm, wrapper } = mountViewer([imageHandler({ canEdit: true })])
+		const file = makeBlobFile('photo.jpg', 'image/jpeg', Permission.READ | Permission.UPDATE)
+		const session = await vm.open([file], file, { editing: true })
+		const kept: Blob[] = []
+		session.addEventListener('save', (event: Event) => {
+			const { detail } = event as CustomEvent<ViewerSaveDetail>
+			kept.push(detail.blob)
+			detail.waitUntil(Promise.resolve())
+		})
+		await flushPromises()
+		await vi.waitFor(() => expect(wrapper.findComponent({ name: 'ImageEditor' }).exists()).toBe(true))
+
+		const blob = new Blob(['x'], { type: 'image/jpeg' })
+		wrapper.findComponent({ name: 'LibImageEditor' }).vm.$emit('save', { blob, width: 1, height: 1, mimeType: 'image/jpeg' })
+		await flushPromises()
+
+		expect(kept).toEqual([blob])
+		expect(wrapper.find('oca-viewer-image').attributes('local-source')).toBe('blob:edited')
+		createUrl.mockRestore()
 	})
 
 	/**

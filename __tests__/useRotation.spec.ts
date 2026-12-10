@@ -9,7 +9,7 @@ import { Permission } from '@nextcloud/files'
 import { flushPromises } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { effectScope, nextTick, ref } from 'vue'
-import { makeFile } from './factories.ts'
+import { makeBlobFile, makeFile } from './factories.ts'
 
 const axiosGet = vi.hoisted(() => vi.fn())
 const axiosPut = vi.hoisted(() => vi.fn())
@@ -95,6 +95,13 @@ describe('useRotation', () => {
 				start(makeFile({ mime }))
 				expect(rotation.canRotate.value).toBe(false)
 			}
+		})
+
+		it('refuses a JPEG made in the browser, which has no server copy to turn', () => {
+			const local = makeBlobFile('photo.jpg', 'image/jpeg', Permission.READ | Permission.UPDATE)
+			expect(local.permissions & Permission.UPDATE).toBeTruthy()
+			start(local)
+			expect(rotation.canRotate.value).toBe(false)
 		})
 
 		it('refuses when there is no file at all', () => {
