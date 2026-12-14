@@ -301,6 +301,8 @@
 		v-if="editing && currentFile && canEdit"
 		ref="imageEditor"
 		:file="currentFile"
+		:source="editedSources[currentFile.source]"
+		:saveLocal="saveLocalEdit"
 		@saved="onEditSaved"
 		@close="editing = false" />
 
@@ -377,6 +379,7 @@ import { emittedValue, toError } from '../utils/handlerEvents.ts'
 import { t } from '../utils/l10n.ts'
 import { isLegacyServer } from '../utils/legacyServer.ts'
 import { videoPosters } from '../utils/livePhotoUtils.ts'
+import { isLocalFile, saveLocalFile } from '../utils/localFile.ts'
 import { blurhash, fitInto, photoSize } from '../utils/photoMetadata.ts'
 import { renameFile } from '../utils/rename.ts'
 import { getViewer } from '../viewer.ts'
@@ -1131,13 +1134,24 @@ function onHandlerFile(reported: unknown) {
 }
 
 /**
+ * Hand the edit of a file made in the browser to the page keeping it, as
+ * the viewer has nowhere to write it.
+ *
+ * @param blob - The edited image
+ */
+async function saveLocalEdit(blob: Blob): Promise<void> {
+	await saveLocalFile([currentSession, getViewer()], currentFile.value!, blob)
+}
+
+/**
  * Show a just-saved edited image from its local object URL (no server refetch).
  *
  * @param source - The edited image as an object URL
  */
 function onEditSaved(source: string) {
 	const file = currentFile.value
-	if (file?.fileid === undefined) {
+	// A file made in the browser has no id, and is still the file shown
+	if (file === undefined || (file.fileid === undefined && !isLocalFile(file))) {
 		return
 	}
 	// Release a previous edit of the same file before replacing it.

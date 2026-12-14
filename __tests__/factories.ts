@@ -56,15 +56,16 @@ export function makeFile(options: MakeFileOptions = {}): File {
  *
  * @param displayname - Its name
  * @param mime - Its type
+ * @param permissions - What the page lets the viewer do with it, read only by default
  */
-export function makeBlobFile(displayname: string, mime: string): File {
+export function makeBlobFile(displayname: string, mime: string, permissions: number = Permission.READ): File {
 	return new File({
 		source: 'blob:https://cloud.example.com/0a1b2c3d-4e5f-6789-abcd-ef0123456789',
 		root: '/',
 		displayname,
 		mime,
 		owner: null,
-		permissions: Permission.READ,
+		permissions,
 	})
 }
 

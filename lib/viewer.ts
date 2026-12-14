@@ -208,6 +208,26 @@ export interface ViewerBeforeDownloadDetail {
 }
 
 /**
+ * What the viewer hands the page that opened a file made in the browser, one
+ * with a `blob:` source, with the `save` event it dispatches once that file
+ * was edited. The viewer has nowhere to write such a file, so the page keeps
+ * the edited bytes itself:
+ * ```ts
+ * session.addEventListener('save', (event) => {
+ *   event.detail.waitUntil(keep(event.detail.file, event.detail.blob))
+ * })
+ * ```
+ * The editor stays open until the promise settles. A promise that rejects,
+ * or no promise at all, fails the save, and the edit stays in the editor.
+ */
+export interface ViewerSaveDetail extends ViewerBeforeDownloadDetail {
+	/**
+	 * The edited image, in the format of the file
+	 */
+	blob: Blob
+}
+
+/**
  * Options for opening the viewer
  */
 export type ViewerOptions = {

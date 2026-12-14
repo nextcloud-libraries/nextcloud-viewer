@@ -4,7 +4,7 @@
 -->
 <template>
 	<NcImageEditor
-		:src="file.encodedSource"
+		:src="source ?? file.encodedSource"
 		:label="file.displayname"
 		:exportOptions="exportOptions"
 		:saving="saving"
@@ -25,12 +25,17 @@ import { ImageEditor as NcImageEditor } from '@nextcloud/image-editor'
 import { computed, ref } from 'vue'
 import { logger } from '../services/logger.ts'
 import { t } from '../utils/l10n.ts'
+import { isLocalFile } from '../utils/localFile.ts'
 
 import '@nextcloud/image-editor/style'
 
 const props = defineProps<{
 	/** The image being edited, saved back over on export. */
 	file: IFile
+	/** The image to load instead of the file's source, such as an edit saved before. */
+	source?: string
+	/** Keeps the edit of a file made in the browser, which has no server copy to write. */
+	saveLocal: (blob: Blob) => Promise<void>
 }>()
 
 const emit = defineEmits<{
@@ -56,6 +61,11 @@ const exportOptions = computed<ExportOptions>(() => {
  * @param result - The exported image
  */
 async function onSave(result: ExportResult) {
+	if (isLocalFile(props.file)) {
+		await onSaveLocal(result)
+		return
+	}
+
 	saving.value = true
 	try {
 		// Against the version that was opened for editing: the editor has had
@@ -87,6 +97,25 @@ async function onSave(result: ExportResult) {
 			showError(t('The file was changed elsewhere while you were editing it. Reload the page to edit the new version.'))
 			return
 		}
+		showError(t('Could not save the image'))
+	} finally {
+		saving.value = false
+	}
+}
+
+/**
+ * Hand the edited image of a file made in the browser to the page that keeps it.
+ *
+ * @param result - The exported image
+ */
+async function onSaveLocal(result: ExportResult) {
+	saving.value = true
+	try {
+		await props.saveLocal(result.blob)
+		emit('saved', URL.createObjectURL(result.blob))
+		emit('close')
+	} catch (error) {
+		logger.error('Failed to save the edited image', { error })
 		showError(t('Could not save the image'))
 	} finally {
 		saving.value = false
