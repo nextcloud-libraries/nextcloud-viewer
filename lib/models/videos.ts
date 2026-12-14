@@ -4,7 +4,6 @@
  */
 
 import MovieOutlineSvg from '@mdi/svg/svg/movie-outline.svg?raw'
-import { defineCustomElement } from 'vue'
 import { registerHandler } from '../handlers.ts'
 import { logger } from '../services/logger.ts'
 import { defineCustomElementOnce } from '../utils/customElements.ts'
@@ -35,7 +34,12 @@ export const tagName = 'oca-viewer-video'
  * Register the video custom element.
  */
 export async function registerVideoCustomElement(): Promise<void> {
-	const { default: Videos } = await import('../components/Videos.vue')
+	// Vue comes with the component rather than with the package: this module
+	// is loaded on every page, which should not be made to load Vue for it
+	const [{ defineCustomElement }, { default: Videos }] = await Promise.all([
+		import('vue'),
+		import('../components/Videos.vue'),
+	])
 	const VideoElement = defineCustomElement(Videos, {
 		shadowRoot: false,
 	})

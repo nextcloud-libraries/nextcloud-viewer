@@ -4,7 +4,6 @@
  */
 
 import AudioOutlineSvg from '@mdi/svg/svg/music-note-outline.svg?raw'
-import { defineCustomElement } from 'vue'
 import { registerHandler } from '../handlers.ts'
 import { logger } from '../services/logger.ts'
 import { defineCustomElementOnce } from '../utils/customElements.ts'
@@ -37,7 +36,12 @@ export const tagName = 'oca-viewer-audio'
  * Register the audio custom element.
  */
 export async function registerAudioCustomElement(): Promise<void> {
-	const { default: Audios } = await import('../components/Audios.vue')
+	// Vue comes with the component rather than with the package: this module
+	// is loaded on every page, which should not be made to load Vue for it
+	const [{ defineCustomElement }, { default: Audios }] = await Promise.all([
+		import('vue'),
+		import('../components/Audios.vue'),
+	])
 	const AudioElement = defineCustomElement(Audios, {
 		shadowRoot: false,
 	})

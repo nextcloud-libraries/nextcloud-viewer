@@ -4,7 +4,6 @@
  */
 
 import MusicClefTrebleSvg from '@mdi/svg/svg/music-clef-treble.svg?raw'
-import { defineCustomElement } from 'vue'
 import { registerHandler } from '../handlers.ts'
 import { logger } from '../services/logger.ts'
 import { defineCustomElementOnce } from '../utils/customElements.ts'
@@ -32,7 +31,12 @@ export const tagName = 'oca-viewer-sheetmusic'
  * Register the sheet music custom element.
  */
 export async function registerSheetmusicCustomElement(): Promise<void> {
-	const { default: Sheetmusic } = await import('../components/Sheetmusic.vue')
+	// Vue comes with the component rather than with the package: this module
+	// is loaded on every page, which should not be made to load Vue for it
+	const [{ defineCustomElement }, { default: Sheetmusic }] = await Promise.all([
+		import('vue'),
+		import('../components/Sheetmusic.vue'),
+	])
 	const SheetmusicElement = defineCustomElement(Sheetmusic, {
 		shadowRoot: false,
 	})
