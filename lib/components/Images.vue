@@ -667,21 +667,18 @@ const offersZoomControls = computed(() => !props.embedded && !props.comparison)
 const zoomKeysActive = () => offersZoomControls.value && props.shown && !props.editing && loaded.value
 
 // + is a shifted key on many layouts, = the same key unshifted
-useHotKey(['+', '='], (event) => {
+useHotKey(['+', '='], () => {
 	if (zoomKeysActive()) {
-		event.preventDefault()
 		zoomStep(true)
 	}
 }, { allowInModal: true })
-useHotKey('-', (event) => {
+useHotKey('-', () => {
 	if (zoomKeysActive()) {
-		event.preventDefault()
 		zoomStep(false)
 	}
 }, { allowInModal: true })
-useHotKey('0', (event) => {
+useHotKey('0', () => {
 	if (zoomKeysActive()) {
-		event.preventDefault()
 		resetZoom()
 	}
 }, { allowInModal: true })
