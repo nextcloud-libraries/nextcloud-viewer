@@ -6,6 +6,52 @@
 
 All notable changes to this project will be documented in this file.
 
+## 2.0.0-beta.22
+
+### Added
+
+- `@nextcloud/viewer/register`, to register a handler without the viewer:
+  an app that only adds a handler, as Text does for Markdown, no longer
+  ships the whole viewer with it (#202)
+- Files made in the browser, with a `blob:` source, open with the default
+  handlers, as `@nextcloud/files` 4.2 accepts them (#213)
+- Such a file can be edited when the page gives it update permission. The
+  viewer hands the edited image to the page with a `save` event on the
+  session and on the viewer, and the save fails when the page handles
+  nothing through `waitUntil()`, so an edit is never lost quietly.
+  Rotating is not offered for them (#215, #217)
+- A bar under a picture zooms it in and out a step at a time and fits it
+  back, and +, - and 0 do the same, so zoom works from the keyboard and
+  with a screen reader. The bar shows on hover and focus, and always on
+  touch screens (#212)
+
+### Fixed
+
+- Pictures from an app that sets its own preview, like the trash bin,
+  were blurry and cropped square: the preview is now asked at the size
+  it is shown in (#198)
+- On Nextcloud 35 the header stayed hidden after the first file opened
+  through the library, as the viewer app styles the page while any
+  `#viewer` exists. The library mounts into `#nc-viewer` instead (#201)
+- On a phone held sideways, a tap on the video controls switched to the
+  next or previous file (#209)
+- A very tall picture stayed unreadable however far it was zoomed: when
+  the largest preview is a strip narrower than the screen, zooming loads
+  the file itself (#210)
+
+### Changed
+
+- Vue is loaded with the viewer rather than with the package, which kept
+  a Vue runtime, 46 kB gzipped, on every page of an app that imports it
+  (#200)
+
+### Other
+
+* Bump @nextcloud/files from 4.1.1 to 4.2.1
+* Bump @nextcloud/image-editor from 1.0.0-beta.8 to 1.0.0-beta.9
+* Bump dompurify from 3.4.17 to 3.5.1
+* Bump webdav from 5.11.0 to 5.12.0
+
 ## 2.0.0-beta.21
 
 ### Added
