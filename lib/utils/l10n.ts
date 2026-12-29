@@ -38,7 +38,7 @@ interface Gettext {
  * @param catalogs - The parsed po files to translate from
  */
 function build(catalogs: Catalog[]): Gettext {
-	const builder = getGettextBuilder().detectLocale()
+	const builder = getGettextBuilder().detectLanguage()
 	catalogs.forEach(({ locale, json }) => builder.addTranslation(locale, json))
 	return builder.build() as Gettext
 }
