@@ -83,7 +83,7 @@
 		"@nextcloud/sharing": "^0.4.0",
 		"@nextcloud/vite-config": "^2.5.4",
 		"@nextcloud/vue": "^9.15.0",
-		"@playwright/test": "^1.64.0",
+		"@playwright/test": "^1.66.1",
 		"@stryker-mutator/core": "^10.0.0",
 		"@stryker-mutator/vitest-runner": "^10.0.0",
 		"@types/gettext-parser": "^9.0.0",
