@@ -93,7 +93,7 @@
 		"@vue/test-utils": "^2.4.6",
 		"@vue/tsconfig": "^0.9.1",
 		"gettext-extractor": "^4.0.1",
-		"gettext-parser": "^8.0.0",
+		"gettext-parser": "^10.0.4",
 		"jsdom": "^27.0.1",
 		"sass": "^1.103.1",
 		"typedoc": "^0.28.20",
